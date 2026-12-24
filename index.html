@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vánoce na druhé straně</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="data.js"></script>
+<script defer src="engine.js"></script>
+<script defer src="ui.js"></script>
+<script defer src="art.js"></script>
+<script defer src="story.js"></script>
+<script defer src="main.js"></script>
+</head>
+<body>
+<div id="game" hidden>
+  <header id="top">
+    <p id="goal" aria-live="polite"></p>
+    <nav id="tools" aria-label="Nástroje"></nav>
+  </header>
+  <main id="stage" tabindex="-1">
+    <canvas id="world" aria-hidden="true"></canvas>
+    <div id="spots" role="group" aria-label="V okolí"></div>
+  </main>
+  <footer id="cast" role="group" aria-label="Postavy"></footer>
+</div>
+<div id="layers"></div>
+<div id="toast" role="status"></div>
+<div id="fade"></div>
+<noscript>Hra potřebuje zapnutý JavaScript.</noscript>
+</body>
+</html>
