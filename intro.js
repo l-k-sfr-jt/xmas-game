@@ -56,11 +56,11 @@ const CINE = (() => {
     }
   }
   function next() {
-    if (!on || cutting || step.end) return;
+    if (!on || busy || cutting || step.end) return;
     i++;
     if (STEPS[i].keep || calm.matches) return enter();
     cutting = true; veil.classList.add("on"); SND.hush();
-    setTimeout(() => { if (!on) return; enter(); veil.classList.remove("on"); cutting = false; }, 420);
+    setTimeout(() => { if (!on || busy) return; enter(); veil.classList.remove("on"); cutting = false; }, 420);
   }
   function finish() {
     if (!on || busy) return;
