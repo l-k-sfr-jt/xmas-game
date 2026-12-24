@@ -81,6 +81,7 @@ const CINE = (() => {
   function play(cb) {
     closeAll();
     playing = false; done = cb; S = freshState(S.settings); i = 0; cutting = false;
+    dog.path = null; dog.then = null; dog.trail = [];
     sub = h("p", { class: "sub", "aria-live": "polite" }); tip = h("p", { class: "tip" });
     bar = h("div", { class: "cinecast", "aria-hidden": "true" }, NAMES.map((n, j) => h("span", { class: "btn", "data-n": n }, portrait(n, 112), n, k(String(j + 1)))));
     veil = h("div", { class: "cut on" });
