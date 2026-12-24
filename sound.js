@@ -152,6 +152,10 @@ const SND = (() => {
     return { s, g, pan: end };
   }
   function play(name, vol = .4, o) { if (running()) { start(get(name), vol, o); } }
+  /* Naplánované zvuky vyprávění a ťukání. cancel() zruší ty, které ještě nezačaly. */
+  let queued = [];
+  function plan(name, vol, o) { if (running()) queued.push({ s: start(get(name), vol, o).s, at: ac.currentTime + (o.delay || 0) }); }
+  function cancel() { for (const q of queued) if (q.at > ac.currentTime) q.s.stop(); queued = []; }
 
   /* Odezva na kliknutí. První kliknutí zvuk teprve probouzí, proto se tu nečeká na "running". */
   function tap(name, vol, o) { if (ac && soundOn() && !document.hidden) start(get(name), vol, o); }
@@ -181,6 +185,7 @@ const SND = (() => {
       n.start(); lfo.start(); sway.start();
     }
     if (ac.state !== "running" && !document.hidden) ac.resume();
+    if (!voice.src) voice.load();
     unlocked = true;
   }
   addEventListener("pointerdown", unlock, true);
@@ -192,22 +197,18 @@ const SND = (() => {
   });
 
   /* ---------- hlasy ---------- */
-  const clips = {};
-  let cur = null;
-  function clip(who, text) {
-    const f = who && VOICES[who] && VOICES[who][text];
-    if (!f) return null;
-    if (!clips[f]) { clips[f] = new Audio("assets/Hlasy/" + f); clips[f].preload = "auto"; }
-    return clips[f];
-  }
-  function hush() { if (cur) { cur.pause(); cur = null; } }
+  /* Jeden společný přehrávač: Safari povoluje zvuk po kliknutí každému prvku <audio> zvlášť. */
+  const voice = new Audio();
+  let cur = null, turn = 0;
+  function hush() { turn++; if (cur) { cur.pause(); cur = null; } }
   function speak(who, text) {
     hush();
-    const c = voiceOn() ? clip(who, text) : null;
-    if (!c) return;
-    cur = c; c.currentTime = 0; c.volume = 1;
-    c.onended = () => { if (cur === c) cur = null; };
-    c.play().catch(() => { if (cur === c) cur = null; });
+    const f = voiceOn() && who && VOICES[who] && VOICES[who][text];
+    if (!f) return;
+    const n = turn, end = () => { if (n === turn) cur = null; };
+    cur = voice; voice.src = "assets/Hlasy/" + f;
+    voice.onended = end;
+    voice.play().catch(end);
   }
 
   /* Zvuky k vyprávění. Podle začátku nebo části textu. */
@@ -230,10 +231,10 @@ const SND = (() => {
     ["Rukáv v okně se třikrát pohne. Odněkud", [["knocks", 0, .6]]]
   ];
   function line(who, text) {
-    speak(who, text);
+    cancel(); speak(who, text);
     if (who) return;
     const c = CUES.find(c => text.startsWith(c[0]));
-    if (c) for (const [n, v, at] of c[1]) n === "knocks" ? pattern("K D K", 230, at, .2) : play(n, v, { delay: at });
+    if (c) for (const [n, v, at] of c[1]) n === "knocks" ? pattern("K D K", 230, at, .2) : plan(n, v, { delay: at });
   }
 
   /* K krátký, D dlouhý. Vrací délku. */
@@ -242,13 +243,14 @@ const SND = (() => {
     for (const c of p.split(" ")) {
       const key = "k" + c + f;
       if (ac && !buf[key]) buf[key] = [bake(1.4, .8, (d, sr) => knock(d, sr, 0, c === "D", f))];
-      play(key, vol, { delay: t, pan });
+      plan(key, vol, { delay: t, pan });
       t += c === "D" ? .75 : .38;
     }
     return t;
   }
   /* Nejdřív naše ťukání, pak krb, okenice a dvířka hodin. */
   function test(row) {
+    cancel();
     let t = .05;
     row.forEach((p, i) => { t = pattern(p, [190, 95, 420, 270][i], t, i ? .4 : .5, [0, -.5, .1, -.8][i]) + .45; });
   }
@@ -280,5 +282,5 @@ const SND = (() => {
     }
   }
 
-  return { play, ui, thing, hero: hero1, line, hush, test, frame, preload: lines => { if (voiceOn()) for (const [w, t] of lines) clip(w, t); }, _: { MAKE, get state() { return { ac: ac && ac.state, cur: cur && cur.src, fire: fire && fire.g.gain.value, wind: wind && wind.gain.value }; } } };
+  return { play, ui, thing, hero: hero1, line, hush, cancel, test, frame, _: { MAKE, get state() { return { ac: ac && ac.state, cur: cur && cur.src, fire: fire && fire.g.gain.value, wind: wind && wind.gain.value }; } } };
 })();

@@ -46,6 +46,7 @@ function popLayer(l) {
   const i = layers.indexOf(l);
   if (i < 0) return;
   layers.splice(i, 1);
+  if (l.kind === "puzzle" || l.kind === "talk") SND.cancel();
   l.el.remove();
   setInert();
   const t = topLayer();
@@ -94,7 +95,6 @@ function panel(o) {
 function say(lines, done) {
   for (const [w, t] of lines) S.log.push([w, t]);
   save();
-  SND.preload(lines);
   let i = 0;
   const el = h("div", { class: "veil talk", role: "dialog", "aria-modal": "true", "aria-label": "Rozhovor" });
   const l = pushLayer(el, { kind: "talk" });
