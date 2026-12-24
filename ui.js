@@ -18,7 +18,11 @@ function h(tag, attrs, ...kids) {
 function btn(label, fn, o = {}) {
   return h("button", {
     type: "button", class: "btn " + (o.cls || ""), "data-k": o.k || (typeof label === "string" ? label : null),
-    "aria-pressed": o.on == null ? null : String(o.on), "aria-label": o.aria, disabled: o.off, on: { click: fn }
+    "aria-pressed": o.on == null ? null : String(o.on), "aria-label": o.aria, disabled: o.off, on: { click: e => {
+      const on = e.currentTarget.getAttribute("aria-pressed");
+      if (o.snd !== false) SND.ui(o.snd || (on == null ? "press" : on === "true" ? "off" : "on"));
+      fn(e);
+    } }
   }, label);
 }
 
@@ -42,6 +46,7 @@ function popLayer(l) {
   const i = layers.indexOf(l);
   if (i < 0) return;
   layers.splice(i, 1);
+  if (l.kind === "puzzle" || l.kind === "talk") SND.cancel();
   l.el.remove();
   setInert();
   const t = topLayer();
@@ -62,7 +67,7 @@ function panel(o) {
   const l = pushLayer(h("div", { class: "veil" }, box), { kind: o.puzzle ? "puzzle" : "panel", noEsc: o.noBack });
   l.msg = ""; l.bad = false;
   l.close = () => { popLayer(l); if (o.onClose) o.onClose(); };
-  l.say = (m, bad) => { l.msg = m; l.bad = !!bad; l.draw(); };
+  l.say = (m, bad) => { l.msg = m; l.bad = !!bad; if (m) SND.play(bad ? "bad" : "good", bad ? .25 : .16); l.draw(); };
   l.draw = () => {
     const act = document.activeElement, key = act && box.contains(act) ? act.dataset.k : null;
     const old = box.querySelector(".body"), top = old ? old.scrollTop : 0;
@@ -72,8 +77,8 @@ function panel(o) {
       h("footer", {},
         h("p", { class: "msg" + (l.bad ? " bad" : ""), role: "status" }, l.msg),
         o.foot ? o.foot(l) : null,
-        o.puzzle ? [btn(["Deník", h("kbd", {}, "J")], openJournal, { k: "_j", cls: "push" }), btn(["Nápověda", h("kbd", {}, "H")], openHints, { k: "_h" })] : null,
-        o.noBack ? null : btn("Zpět", l.close, { k: "_back", cls: o.puzzle ? "" : "push" })
+        o.puzzle ? [btn(["Deník", h("kbd", {}, "J")], openJournal, { k: "_j", snd: false, cls: "push" }), btn(["Nápověda", h("kbd", {}, "H")], openHints, { k: "_h", snd: false })] : null,
+        o.noBack ? null : btn("Zpět", l.close, { k: "_back", snd: "back", cls: o.puzzle ? "" : "push" })
       )
     );
     const body = box.querySelector(".body");
@@ -93,7 +98,7 @@ function say(lines, done) {
   let i = 0;
   const el = h("div", { class: "veil talk", role: "dialog", "aria-modal": "true", "aria-label": "Rozhovor" });
   const l = pushLayer(el, { kind: "talk" });
-  l.close = () => { popLayer(l); if (done) done(); };
+  l.close = () => { SND.hush(); popLayer(l); if (done) done(); };
   const next = () => { if (++i < lines.length) show(); else l.close(); };
   function show() {
     const [w, t] = lines[i];
@@ -102,6 +107,7 @@ function say(lines, done) {
       h("div", { class: "txt", "aria-live": "polite" }, w ? h("h3", {}, w) : null, h("p", {}, w ? "„" + t + "“" : t)),
       btn("Další", next, { cls: "main" })));
     focusIn(l);
+    SND.line(w, t);
   }
   show();
 }
@@ -117,7 +123,7 @@ function withHero(name, why, cb) {
 }
 function setHero(n) {
   if (!NAMES.includes(n)) return;
-  S.hero = n; drawBars(); save();
+  S.hero = n; SND.hero(n); drawBars(); save();
 }
 
 let toastT = 0;
@@ -140,12 +146,13 @@ function fade(mid, after, white) {
 let jTab = "Cíl", jPair = [];
 function openJournal() {
   if (layers.some(l => l.kind === "journal")) return;
+  SND.ui("page");
   const clueCard = id => h("div", { class: "paper" }, h("small", {}, CLUES[id].t + " · " + CLUES[id].p), CLUES[id].x);
   const l = panel({
     title: "Deník", wide: true,
     draw: l => {
       jPair = jPair.filter(id => S.clues.includes(id));
-      const tabs = h("div", { class: "tabs" }, ["Cíl", "Stopy", "Předměty", "Rozhovory"].map(t => btn(t, () => { jTab = t; l.draw(); }, { on: jTab === t, k: "tab" + t })));
+      const tabs = h("div", { class: "tabs" }, ["Cíl", "Stopy", "Předměty", "Rozhovory"].map(t => btn(t, () => { jTab = t; l.draw(); }, { on: jTab === t, k: "tab" + t, snd: "page" })));
       let c;
       if (jTab === "Cíl") {
         const open = currentPuzzle();
@@ -173,6 +180,7 @@ function openJournal() {
 }
 function openHints() {
   if (layers.some(l => l.kind === "hints")) return;
+  SND.ui("hint");
   const st = stage(), H3 = HINTS[st];
   let ask = false;
   const l = panel({
@@ -208,8 +216,17 @@ function applySettings() {
   $("#game").classList.toggle("marks", S.settings.marks);
   resize();
 }
+/* Starší uložené hry tyhle volby nemají, chybějící hodnota znamená zapnuto. */
+function toggleSound(k) {
+  S.settings[k] = S.settings[k] === false;
+  if (k === "voice" && !S.settings.voice) SND.hush();
+  if (k === "sound" && S.settings.sound) SND.ui("on", .15);
+  save();
+}
 function settingsButtons(l) {
   return [
+    btn("Zvuky", () => { toggleSound("sound"); l.draw(); }, { on: S.settings.sound !== false }),
+    btn("Hlasy", () => { toggleSound("voice"); l.draw(); }, { on: S.settings.voice !== false }),
     btn("Velké písmo", () => { S.settings.big = !S.settings.big; applySettings(); save(); l.draw(); }, { on: S.settings.big }),
     btn("Zvýraznit předměty", () => { S.settings.marks = !S.settings.marks; applySettings(); save(); l.draw(); }, { on: S.settings.marks }),
     document.documentElement.requestFullscreen ? btn("Celá obrazovka", () => {

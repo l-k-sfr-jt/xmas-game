@@ -42,6 +42,7 @@ const own = id => S.items.includes(id);
 function add(...ids) {
   const n = ids.filter(id => !has(id));
   S.clues.push(...n);
+  if (n.length) SND.play("paper", .22);
   if (n.length) toast("V deníku přibylo: " + n.map(id => CLUES[id].t).join(", "));
   drawBars(); save();
 }
@@ -153,8 +154,8 @@ const P = {
               h("div", { class: "row" }, h("b", {}, "Odpovídá:"), Object.keys(SRC).map(s => btn(SRC[s], () => { k.src = s; l.msg = ""; save(); l.draw(); }, { on: k.src === s }))),
               h("div", { class: "row", style: "margin-top:.5rem" }, h("b", {}, "Protože:"), Object.keys(WHY).map(s => btn(WHY[s], () => { k.why = s; l.msg = ""; save(); l.draw(); }, { on: k.why === s })))
             ] : h("div", { class: "row" },
-              btn("Zaťukat první zkoušku", () => { f.t1 = true; save(); l.draw(); }, { off: f.t1, cls: "main" }),
-              btn("Zaťukat druhou zkoušku", () => { f.t2 = true; save(); l.draw(); }, { off: f.t2, cls: "main" }))];
+              btn("Zaťukat první zkoušku", () => { f.t1 = true; save(); l.draw(); SND.test(["K D K", "K D K", "D K K", "K D K"]); }, { off: f.t1, cls: "main" }),
+              btn("Zaťukat druhou zkoušku", () => { f.t2 = true; save(); l.draw(); SND.test(["K K D", "K K D", "K D K", "D K K"]); }, { off: f.t2, cls: "main" }))];
         },
         foot: l => S.flags.t1 && S.flags.t2 ? btn("Ověřit", () => {
           const k = S.pick;
@@ -230,7 +231,7 @@ const P = {
               const id = c + y, n = r.indexOf(id), lab = id === "C3" ? "Botník" : id === "A3" ? "Studna" : "";
               cells.push(h("button", {
                 type: "button", class: "cell" + (n >= 0 ? " on" : "") + (bad === id ? " no" : ""), "data-k": "c" + id,
-                "aria-label": id + (lab ? ", " + lab : "") + (n >= 0 ? ", krok " + (n + 1) : "") + (bad === id ? ", nesedí" : ""), on: { click: () => pickCell(id) }
+                "aria-label": id + (lab ? ", " + lab : "") + (n >= 0 ? ", krok " + (n + 1) : "") + (bad === id ? ", nesedí" : ""), on: { click: () => { SND.ui(n >= 0 ? "off" : "on"); pickCell(id); } }
               }, n >= 0 ? h("b", {}, String(n + 1)) : bad === id ? h("b", {}, "×") : null, lab));
             }
           }
@@ -354,10 +355,12 @@ function callDog() {
   if (S.flags.bed) return;
   S.flags.bed = true; save();
   dogGo(BED_SPOT);
+  SND.play("bark", .22);
   toast("Teddy si jde lehnout na deku.");
 }
 function finale() {
   S.flags.finished = true; save();
+  SND.play("shutter", .5);
   fade(() => {
     closeAll();
     place("interier", [1120, 630]); S.dir = "predek-vlevo"; dog.dir = "predek-vlevo";
@@ -393,6 +396,7 @@ function sniff() {
     say([[null, "Teddy hrabe pod lavicí, kde stojí botník. Ze sněhu vytáhne složený papír s plánem."]], () => { add("C3"); });
   });
   if (st === "6") return S.flags.bed ? toast("Teddy leží na dece a čeká na fotku.") : callDog();
+  SND.play("sniff", .28);
   toast(["Teddy očichal podlahu a spokojeně kýchl.", "Teddy nic nového nenašel. Tváří se ale odborně.", "Teddy zavrtěl ocasem. Tady už čichal."][Math.floor(performance.now()) % 3]);
 }
 
@@ -489,15 +493,18 @@ const ACT = {
 
 /* ---------- přechody ---------- */
 function cross() {
+  SND.play("magic", .22);
   fade(() => { S.flags.crossed = true; place("paralelni", target("okno").approach); S.dir = "predek-vpravo"; enterScene(); }, () =>
     say([[null, "Stejná světnice. Jen jako by ji někdo vyvolal naruby."], [null, "Na stole stojí šest hrnků. Jeden je plný psích granulí."], ["Lednička", "Tak hlavně že jídelní servis je komplet."], [null, "Rukáv v okně se třikrát pohne. Odněkud se ozve tiché ťukání."]]));
 }
 function goOut() {
+  SND.play("door", .35);
   fade(() => { place("zaprazi", DATA.layouts.venek.spawn); S.dir = "predek-vpravo"; enterScene(); }, () => {
     if (once("outside")) say([[null, "Sníh křupe. Stopa jediné rukavice vede k lavici u zdi."], ["Lednička", "Všichni mají čepice? Nemají. Výborně."]]);
   });
 }
 function goIn() {
+  SND.play("door", .35);
   fade(() => { place("paralelni", DATA.layouts.pokoj.targets.find(t => t.id === "dvere").approach); S.dir = "predek-vlevo"; enterScene(); }, () => {
     if (S.flags.box && once("lookback")) say([[null, "Teddy se ve dveřích na chvíli zastaví a ohlédne se po Bábince."]]);
   });

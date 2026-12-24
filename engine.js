@@ -256,13 +256,13 @@ function resize() {
 }
 const dark = document.createElement("canvas"); dark.width = 418; dark.height = 236;
 const dctx = dark.getContext("2d");
-function drawDark(x) {
-  const q = 4;
+function drawDark(x, t) {
+  const q = 4, f = ANIM.flick(t, 3), f2 = ANIM.flick(t, 11);
   dctx.globalCompositeOperation = "source-over";
   dctx.clearRect(0, 0, 418, 236);
   dctx.fillStyle = "rgba(6,8,30,.70)"; dctx.fillRect(0, 0, 418, 236);
   dctx.globalCompositeOperation = "destination-out";
-  for (const [cx, cy, r, a] of [[395, 430, 380, .95], [840, 560, 300, .75], [615, 165, S.flags.ordered ? 330 : 270, S.flags.ordered ? 1 : .8], [S.pos[0], S.pos[1] - 85, 230, 1], [S.dog[0], S.dog[1] - 30, 130, .9]]) {
+  for (const [cx, cy, r, a] of [[395, 430, 380 + 22 * f, .95], [840, 560, 300 + 10 * f2, .75], [615, 165, S.flags.ordered ? 330 : 270, S.flags.ordered ? 1 : .8], [S.pos[0], S.pos[1] - 85, 230, 1], [S.dog[0], S.dog[1] - 30, 130, .9]]) {
     const g = dctx.createRadialGradient(cx / q, cy / q, 0, cx / q, cy / q, r / q);
     g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, "rgba(0,0,0,0)");
     dctx.fillStyle = g; dctx.fillRect(0, 0, 418, 236);
@@ -290,17 +290,20 @@ function render(t) {
   sceneFx(ctx, t, m);
   const s = DATA.spriteScale;
   const bob = (mv, o) => mv ? Math.abs(Math.sin(t * 9 + o)) * 3 : 0;
-  const cast = [
-    { p: S.pos, n: S.hero, d: S.dir, b: bob(hero.moving, 0), w: 44 },
-    { p: S.dog, n: "Teddy", d: dog.dir, b: bob(dog.moving, 1), w: 30 }
-  ].sort((a, b) => a.p[1] - b.p[1]);
+  const cast = (CINE.cast() || [
+    { p: S.pos, n: S.hero, d: S.dir, b: bob(hero.moving, 0), w: 44, mv: hero.moving, o: 0 },
+    { p: S.dog, n: "Teddy", d: dog.dir, b: bob(dog.moving, 1), w: 30, mv: dog.moving, o: 1 }
+  ]).sort((a, b) => a.p[1] - b.p[1]);
   for (const c of cast) {
     ctx.fillStyle = "rgba(0,0,0,.35)";
     ctx.beginPath(); ctx.ellipse(c.p[0], c.p[1], c.w, c.w * .42, 0, 0, 7); ctx.fill();
-    if (c.n !== "Teddy") { ctx.strokeStyle = "rgba(244,185,95,.85)"; ctx.lineWidth = 3; ctx.stroke(); }
-    drawSprite(ctx, c.n, c.d, c.p[0], c.p[1] - c.b, s, m);
+    if (c.n !== "Teddy" && c.ring !== false) { ctx.strokeStyle = "rgba(244,185,95,.85)"; ctx.lineWidth = 3; ctx.stroke(); }
+    ctx.save(); ANIM.pose(ctx, c, t, c.mv, c.o);
+    if (ANIM.calm || !WALK.draw(ctx, c, s, m, t)) drawSprite(ctx, c.n, c.d, c.p[0], c.p[1] - (ANIM.calm ? c.b : 0), s, m);
+    ctx.restore();
   }
-  if (m === "tma") drawDark(ctx);
+  if (m === "tma") drawDark(ctx, t);
+  ANIM.over(ctx, t);
   if (S.scene === "zaprazi") drawSnow(ctx, t);
   ctx.restore();
 }
