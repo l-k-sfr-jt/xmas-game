@@ -6,17 +6,18 @@ function drawBars() {
   const kb = (t, k) => [t, h("kbd", {}, k)];
   $("#tools").replaceChildren(
     btn(kb(stage() === "6" && !S.flags.bed ? "Zavolat Teddyho" : "Očichat", "T"), sniff, { k: "sniff" }),
-    btn(kb("Deník", "J"), openJournal, { k: "journal" }),
-    btn(kb("Nápověda", "H"), openHints, { k: "hints" }),
+    btn(kb("Deník", "J"), openJournal, { k: "journal", snd: false }),
+    btn(kb("Nápověda", "H"), openHints, { k: "hints", snd: false }),
     btn(kb("Nabídka", "Esc"), openMenu, { k: "menu" }));
   $("#cast").replaceChildren(...NAMES.map((n, i) => {
-    const b = btn([portrait(n, 112), n, h("kbd", {}, String(i + 1))], () => setHero(n), { on: S.hero === n, k: "h" + n, aria: n + (S.hero === n ? ", právě hraje" : "") });
+    const b = btn([portrait(n, 112), n, h("kbd", {}, String(i + 1))], () => setHero(n), { on: S.hero === n, k: "h" + n, snd: false, aria: n + (S.hero === n ? ", právě hraje" : "") });
     return b;
   }));
   if (key) { const f = $(`#game [data-k="${CSS.escape(key)}"]`); if (f) f.focus(); }
 }
 function interact(id) {
   if (busy || layers.length) return;
+  SND.thing(id, (target(id).hit[0] + target(id).hit[2]) / 2);
   walkTo(target(id).approach, () => { if (!busy && !layers.length) ACT[S.scene][id](); });
 }
 function buildSpots() {
@@ -44,13 +45,14 @@ function useNear() {
     });
   }
   const t = near[0] || (distTo(all[0]) < 170 ? all[0] : null);
-  if (t) interact(t.id); else toast("Tady nic není. Přejděte blíž k nějaké věci.");
+  if (t) return interact(t.id);
+  SND.ui("floor"); toast("Tady nic není. Přejděte blíž k nějaké věci.");
 }
 
 canvas.addEventListener("click", e => {
   if (busy || layers.length) return;
   const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left - view.ox) / view.k, y = (e.clientY - r.top - view.oy) / view.k;
-  if (x >= 0 && y >= 0 && x <= W && y <= H) walkTo([x, y]);
+  if (x >= 0 && y >= 0 && x <= W && y <= H) { SND.ui("floor"); walkTo([x, y]); }
 });
 /* e.code místo e.key, aby číslice fungovaly i na české klávesnici. */
 document.addEventListener("keydown", e => {
@@ -65,7 +67,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     e.preventDefault();
     if (e.repeat || busy || !playing) return;
-    if (l) { if (!l.noEsc) l.close(); } else openMenu();
+    if (l) { if (!l.noEsc) { SND.ui("back"); l.close(); } } else { SND.ui("press"); openMenu(); }
     return;
   }
   if (e.repeat && !KEYDIR[e.code]) { if (e.key === "Enter" || e.key === " ") e.preventDefault(); return; }
@@ -77,7 +79,7 @@ document.addEventListener("keydown", e => {
   if (KEYDIR[e.code]) { keys.add(e.code); e.preventDefault(); return; }
   if (/^(Digit|Numpad)[1-5]$/.test(e.code)) return setHero(NAMES[+e.code.slice(-1) - 1]);
   const f = { KeyT: sniff, KeyJ: openJournal, KeyH: openHints, KeyE: useNear }[e.code];
-  if (f) { e.preventDefault(); f(); }
+  if (f) { e.preventDefault(); if (f === sniff) SND.ui("press"); f(); }
 });
 document.addEventListener("keyup", e => { if (keys.delete(e.code)) save(); });
 window.addEventListener("blur", () => keys.clear());
@@ -89,6 +91,7 @@ let last = 0;
 function loop(ms) {
   const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms;
   update(dt, busy || layers.length > 0);
+  SND.frame(ms / 1000);
   for (const b of $("#spots").children) { const t = target(b.dataset.id); b.classList.toggle("near", !!t && !layers.length && distTo(t) <= 32); }
   render(ms / 1000);
   requestAnimationFrame(loop);
@@ -113,6 +116,7 @@ function newGame() {
 function title() {
   const old = loadSave();
   if (old) S.settings = old.settings;
+  const keep = () => { if (old) old.settings = S.settings; };
   document.documentElement.classList.toggle("big", S.settings.big);
   const go = () => { S = old; begin(); if (!S.flags.intro) intro(); else if (S.flags.finished) ending(); };
   const el = h("div", { class: "veil title", style: `background-image:linear-gradient(90deg,#0b0706e0,#0b070640 70%),url("${DATA.scenes.zaprazi.path}")` },
@@ -126,7 +130,9 @@ function title() {
       btn("Velké písmo", e => {
         S.settings.big = !S.settings.big; if (old) old.settings.big = S.settings.big;
         document.documentElement.classList.toggle("big", S.settings.big); e.currentTarget.setAttribute("aria-pressed", S.settings.big);
-      }, { on: S.settings.big })));
+      }, { on: S.settings.big }),
+      btn("Zvuky", e => { toggleSound("sound"); keep(); e.currentTarget.setAttribute("aria-pressed", S.settings.sound !== false); }, { on: S.settings.sound !== false }),
+      btn("Hlasy", e => { toggleSound("voice"); keep(); e.currentTarget.setAttribute("aria-pressed", S.settings.voice !== false); }, { on: S.settings.voice !== false })));
   const l = pushLayer(el, { kind: "title", noEsc: true });
   focusIn(l);
 }

@@ -122,4 +122,4 @@ function paintBowl(x) {
   x.fillStyle = "#6b4226"; x.beginPath(); x.ellipse(1060, 701, 22, 6, 0, 0, 7); x.fill();
   x.restore();
 }
-sceneFx = (x, t) => { paintWindow(x, t); if (S.flags.finished && S.scene === "interier") paintBowl(x); };
+sceneFx = (x, t, m) => { ANIM.scene(x, t, m); paintWindow(x, t); if (S.flags.finished && S.scene === "interier") paintBowl(x); };
