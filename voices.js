@@ -41,5 +41,16 @@ const VOICES = {
     "no tak jsem čurák": "kuky-5.mp3",
     "Navigace doporučuje návrat do tepla.": "kuky-6.mp3",
     "Babi, to je docela obžaloba.": "kuky-7.mp3"
+  },
+  "Vypravěč": {
+    "Je Štědrý večer.": "vypravec-1.mp3",
+    "Celá rodina se sešla na horské chatě.": "vypravec-2.mp3",
+    "Jenže za chvíli vypadne proud…": "vypravec-3.mp3",
+    "…a něco se změní.": "vypravec-4.mp3",
+    "Vaším úkolem je zjistit, co se stalo, a zachránit Vánoce.": "vypravec-5.mp3",
+    "Prozkoumávejte okolí, hledejte stopy a společně řešte záhady.": "vypravec-6.mp3",
+    "Každý z vás má jedinečnou schopnost. Když potřebujete pomoc někoho jiného, přepněte na jeho postavu.": "vypravec-7.mp3",
+    "A nezapomeňte na Teddyho.": "vypravec-8.mp3",
+    "Jste připraveni? Dobrodružství právě začíná.": "vypravec-9.mp3"
   }
 };

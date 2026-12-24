@@ -269,9 +269,9 @@ const SND = (() => {
     hs = h; ds = d;
     /* Krb je blíž, tím hlasitěji. Venku fouká vítr. */
     const near = Math.max(0, 1 - Math.hypot(S.pos[0] - 440, S.pos[1] - 520) / 900);
-    fire.g.gain.setTargetAtTime(!playing ? .3 : out ? 0 : .2 + .5 * near * near, now, .25);
+    fire.g.gain.setTargetAtTime(!playing && !CINE.on ? .3 : CINE.on && !out ? .5 : out ? 0 : .2 + .5 * near * near, now, .25);
     if (firePan.pan) firePan.pan.setTargetAtTime(playing ? Math.max(-.7, Math.min(.7, (395 - S.pos[0]) / 900)) : 0, now, .2);
-    wind.gain.setTargetAtTime(out && playing ? .5 : .035, now, .4);
+    wind.gain.setTargetAtTime(out && (playing || CINE.on) ? .5 : .035, now, .4);
     ambBus.gain.setTargetAtTime(cur ? .4 : 1, now, .15);
     /* Hodiny jdou jen tehdy, když podle příběhu jít mají. */
     if (playing && ANIM.clockRuns() && now > tickAt) {

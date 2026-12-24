@@ -290,14 +290,14 @@ function render(t) {
   sceneFx(ctx, t, m);
   const s = DATA.spriteScale;
   const bob = (mv, o) => mv ? Math.abs(Math.sin(t * 9 + o)) * 3 : 0;
-  const cast = [
+  const cast = (CINE.cast() || [
     { p: S.pos, n: S.hero, d: S.dir, b: bob(hero.moving, 0), w: 44, mv: hero.moving, o: 0 },
     { p: S.dog, n: "Teddy", d: dog.dir, b: bob(dog.moving, 1), w: 30, mv: dog.moving, o: 1 }
-  ].sort((a, b) => a.p[1] - b.p[1]);
+  ]).sort((a, b) => a.p[1] - b.p[1]);
   for (const c of cast) {
     ctx.fillStyle = "rgba(0,0,0,.35)";
     ctx.beginPath(); ctx.ellipse(c.p[0], c.p[1], c.w, c.w * .42, 0, 0, 7); ctx.fill();
-    if (c.n !== "Teddy") { ctx.strokeStyle = "rgba(244,185,95,.85)"; ctx.lineWidth = 3; ctx.stroke(); }
+    if (c.n !== "Teddy" && c.ring !== false) { ctx.strokeStyle = "rgba(244,185,95,.85)"; ctx.lineWidth = 3; ctx.stroke(); }
     ctx.save(); ANIM.pose(ctx, c, t, c.mv, c.o);
     if (ANIM.calm || !WALK.draw(ctx, c, s, m, t)) drawSprite(ctx, c.n, c.d, c.p[0], c.p[1] - (ANIM.calm ? c.b : 0), s, m);
     ctx.restore();

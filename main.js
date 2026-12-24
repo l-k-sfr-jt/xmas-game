@@ -91,6 +91,7 @@ let last = 0;
 function loop(ms) {
   const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms;
   update(dt, busy || layers.length > 0);
+  CINE.frame(ms / 1000);
   SND.frame(ms / 1000);
   for (const b of $("#spots").children) { const t = target(b.dataset.id); b.classList.toggle("near", !!t && !layers.length && distTo(t) <= 32); }
   render(ms / 1000);
@@ -108,10 +109,11 @@ function begin() {
   $("#stage").focus();
 }
 function newGame() {
-  S = freshState(S.settings);
-  dog.dir = "predek-vlevo"; jPair = []; jTab = "Cíl";
-  begin();
-  intro();
+  CINE.play(() => {
+    S = freshState(S.settings);
+    dog.dir = "predek-vlevo"; jPair = []; jTab = "Cíl";
+    begin();
+  });
 }
 function title() {
   const old = loadSave();
